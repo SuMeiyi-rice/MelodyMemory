@@ -267,6 +267,8 @@ def write_wav(path, samples, sample_rate=44100):
         wf.setframerate(sample_rate)
         wf.writeframes(samples_i16.tobytes())
 
+# (Screenshot/GIF helpers removed to restore normal gameplay without media capture.)
+
 # --- Background beat synthesis ---
 def _sine(freq, dur, sr):
     t = np.linspace(0, dur, int(sr*dur), False)
@@ -468,9 +470,20 @@ def draw_ark_title_panel(surface, rect, title, subtitle=None, footer=None):
     if subtitle:
         ss = body_font.render(subtitle, True, C_WHITE)
         surface.blit(ss, (rect.x + (rect.w - ss.get_width())//2, rect.y + 48))
-    # Decorative separators
-    deco = body_font.render('★ ☆ ★', True, C_WHITE)
-    surface.blit(deco, (rect.x + (rect.w - deco.get_width())//2, rect.y + 70))
+    # Decorative stars (drawn as shapes to avoid missing glyphs)
+    def draw_star(cx, cy, r, color):
+        pts = []
+        for i in range(10):
+            ang = -math.pi/2 + i * math.pi/5
+            rr = r if i % 2 == 0 else r * 0.45
+            pts.append((cx + math.cos(ang) * rr, cy + math.sin(ang) * rr))
+        pygame.draw.polygon(surface, color, pts)
+        pygame.draw.polygon(surface, C_BLACK, pts, 1)
+    star_y = rect.y + 72
+    spacing = 36
+    mid_x = rect.x + rect.w // 2
+    for dx in (-spacing, 0, spacing):
+        draw_star(mid_x + dx, star_y, 7, C_WHITE)
     if footer:
         fs = body_font.render(footer, True, C_WHITE)
         surface.blit(fs, (rect.x + (rect.w - fs.get_width())//2, rect.bottom - 28))
@@ -956,10 +969,19 @@ def get_restart_button_rect():
     btn_w, btn_h = 120, 28
     return pygame.Rect((GAME_W - btn_w)//2, (GAME_H)//2 + 40, btn_w, btn_h)
 
-# Helper: Start button rect inside the game content surface
+# Helper: Start screen panel rect (keep in one place so layout stays consistent)
+def get_start_panel_rect():
+    panel_w, panel_h = 360, 190
+    return pygame.Rect((GAME_W - panel_w)//2, (GAME_H - panel_h)//2 - 10, panel_w, panel_h)
+
+# Helper: Start button rect (placed below the panel to avoid overlapping footer)
 def get_start_button_rect():
     btn_w, btn_h = 140, 32
-    return pygame.Rect((GAME_W - btn_w)//2, (GAME_H)//2 + 30, btn_w, btn_h)
+    panel_rect = get_start_panel_rect()
+    x = (GAME_W - btn_w)//2
+    # Place inside the panel above the footer area
+    y = panel_rect.bottom - 70
+    return pygame.Rect(x, y, btn_w, btn_h)
 
 # Helper: start session (from title screen)
 def start_session():
@@ -969,6 +991,7 @@ def start_session():
     exported_on_game_over = False
     played_events = []
     start_time = time.time()
+    # (Removed auto GIF recording)
 
 # Helper: restart game state
 def restart_game():
@@ -1019,6 +1042,7 @@ while running:
         except Exception:
             pass
         scheduled_music_start_time = None
+    # Auto-capture triggers are handled after rendering
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
@@ -1033,6 +1057,7 @@ while running:
                 if now_t - last_export_at > 0.5:
                     last_exported_file = export_and_play_melody(played_events)
                     last_export_at = now_t
+            # (F8 GIF capture disabled)
         if event.type == pygame.MOUSEMOTION and game_started and not game_over:
             # Translate mouse to game-surface coordinates
             mx, my = event.pos
@@ -1287,15 +1312,14 @@ while running:
         overlay.fill((255,255,255, 210))
         game_surf.blit(overlay, (0,0))
         # Centered Ark-style panel
-        panel_w, panel_h = 360, 190
-        panel_rect = pygame.Rect((GAME_W - panel_w)//2, (GAME_H - panel_h)//2 - 10, panel_w, panel_h)
+        panel_rect = get_start_panel_rect()
         draw_ark_title_panel(
             game_surf, panel_rect,
             title="MELODY MEMORY",
             subtitle="Retro Rhythm Maze",
-            footer="♪ Press Enter / Click Start"
+            footer="Press Enter / Click Start"
         )
-        # Start button on panel bottom area
+        # Start button placed below the panel
         btn_rect = get_start_button_rect()
         draw_button(game_surf, btn_rect, "Start", hovered=start_hovered, pressed=start_pressed)
     # Game Over overlay and Restart button; also show score/high score
@@ -1378,6 +1402,8 @@ while running:
 
     # Draw dropdown menus last so they appear on top
     draw_file_menu(screen)
+
+    # (Screenshot and GIF capture disabled)
 
     pygame.display.flip()
 
